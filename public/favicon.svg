@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 像素版「集」章：黄油底 + 墨线描边 + 四角斜切（12px 大切角在 16px 标签尺寸下仍可读）。
+       原来的青绿渐变圆角章是旧品牌的遗留，随像素改版一起换掉 -->
+  <polygon points="12,2 52,2 62,12 62,52 52,62 12,62 2,52 2,12"
+           fill="#ffd166" stroke="#46425c" stroke-width="4"/>
+  <text x="32" y="44" text-anchor="middle"
+        font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif"
+        font-size="34" font-weight="900" fill="#46425c">集</text>
+</svg>

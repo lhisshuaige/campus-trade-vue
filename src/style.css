@@ -1,0 +1,538 @@
+/* =====================================================================
+   像素可爱风 ·「校园道具栏」——全站唯一一份视觉系统
+   语言：阶梯切角的像素面板 + 零模糊硬投影 + 方格图纸底 + 糖果四色。
+   大胆集中在组件（切角/硬影/按压），版式保持安静；一个屏幕里"游戏感"
+   的来源数不超过一处，其余用规矩的排版把它托住。
+   中文不上 webfont（中文像素字体是 MB 级，校园网首屏代价太大）：
+   像素感由 切角/硬影/方格纸/像素英文数字 提供，中文交给系统黑体加粗。
+   ===================================================================== */
+
+:root {
+  /* 糖果盘：墨是软的梅子色不是黑的（像素游戏的字色），四支彩色各司其职 */
+  --ink: #46425c;
+  --ink-soft: #7d7893;
+  --line: #dfe3d3;
+  --paper: #fffdf4;
+  --canvas: #f2f5ea;
+  --grid: rgba(62, 142, 130, 0.1);
+  --mint: #58b3a5;
+  --mint-deep: #2f7d72;
+  --pink: #ff8fa3;
+  --pink-deep: #d45873;
+  --butter: #ffd166;
+  --butter-deep: #c9991f;
+  --shadow: rgba(70, 66, 92, 0.18);
+
+  /* 切角步长：一个变量管全站的"像素感刻度"，改它=整体调镜头 */
+  --notch: 6px;
+
+  /* ===== 兼容层：Chat/Profile/Messages/Login 等页的历史变量名统一重映射到糖果盘。
+     新样式引用一律用上面的新名字；旧名随各页改版逐步删除（删一个查一个引用） ===== */
+  --muted: #7d7893;
+  --accent: #3f9d92;
+  --accent-deep: #2f7d72;
+  --warm: #ff8fa3;
+  --chalk: #fffdf4;
+  --highlight: #ffd166;
+
+  --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  /* VT323：终端像素字，数字大而清醒 —— 价签/计数的本命 */
+  --font-num: "VT323", "PingFang SC", sans-serif;
+  /* Press Start 2P：8bit 标题字，只许出现在小号英文数字（分页器等），
+     它塞不进中文、大号中文用它也不可读 —— 这是它的使用边界不是缺陷 */
+  --font-pix: "Press Start 2P", "VT323", monospace;
+
+  /* Element 主题跟糖果盘走：方角（radius 归零由组件逐个兜住）+ 薄荷绿主色 */
+  --el-color-primary: #2f7d72;
+  --el-color-primary-light-3: #63a39a;
+  --el-color-primary-light-5: #92bfb9;
+  --el-color-primary-light-7: #bedbd7;
+  --el-color-primary-light-8: #d4e6e4;
+  --el-color-primary-light-9: #e9f3f1;
+  --el-color-primary-dark-2: #26655c;
+  --el-text-color-regular: var(--ink);
+  --el-text-color-primary: var(--ink);
+  --el-border-radius-base: 2px;
+  --el-border-radius-small: 2px;
+  --el-font-family: var(--font-ui);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  /* 方格图纸：像素世界的坐标纸，比渐变 wash 更"手作账本" */
+  background-color: var(--canvas);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 尊重降低动效偏好：按压位移是"反馈"可以留，transition 拉到最短；悬停放大这类装饰全收 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+a {
+  text-decoration: none;
+}
+
+/* ===================== 像素基元 ===================== */
+
+/* 像素切角的几何在 .goods-card / .hero / .el-dialog 各自内联 ——
+   它们的 --notch 步长不同（7/10/10px），没有"一个工具类通吃"这回事，
+   切角多深取决于这块面板多大：一个共享 .px 类只会逼所有面板用同一个刻度 */
+
+/* 数字一律 VT323；混排中文自动落回系统字，一行里两种字体的分界就是内容本身 */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 键盘焦点：黄油色粗环 —— 像素游戏的高亮格。
+   focus-visible 只在键盘路径出现，鼠标点击不误亮，两不耽误 */
+:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: 2px;
+}
+
+/* 通用像素按钮：立体硬影垫底，按下去位移吃掉影子 —— "咔哒"感全在这 3px 里。
+   注意 .el-button 原生就爱用 box-shadow 画边框，这里用 inset 保住边框层 */
+.el-button {
+  border-radius: 2px !important;
+  font-weight: 650;
+  box-shadow: 0 0 0 1px rgba(70, 66, 92, 0.06) inset, 0 3px 0 var(--btn-3d, rgba(70, 66, 92, 0.22));
+  transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+}
+
+.el-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--btn-3d, rgba(70, 66, 92, 0.22));
+}
+
+.el-button--primary {
+  --btn-3d: #1e544c;
+}
+
+.el-button--danger {
+  --btn-3d: #8f2d45;
+}
+
+.el-button--warning {
+  --btn-3d: #9a7214;
+}
+
+/* 输入家族：2px 内嵌描边替代 Element 的 1px 灰影。
+   刻意不用 !important —— 全局样式表本就晚于 element-plus 加载，级联足够赢；
+   加了 !important 会把 Chat 这类"自定义容器里把 wrapper 透明化"的合法局部覆盖打死
+   （现象：胶囊输入条内部冒出被剪切的矩形描边） */
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--line) inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  box-shadow: 0 0 0 2px var(--mint) inset;
+}
+
+/* ===================== 页面骨架 ===================== */
+
+.page-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 34px 24px 56px;
+}
+
+/* 页标题：色块垫底 —— "标题贴了荧光条"。颜色经 --title-hl 按页覆盖，
+   与所属导航键同色（发布=粉/收藏=紫/订单=蓝…），标题即面包屑 */
+.page-title {
+  display: inline-block;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-bottom: 22px;
+  padding: 2px 10px;
+  background: linear-gradient(transparent 58%, var(--title-hl, var(--butter)) 58%);
+}
+
+.center {
+  text-align: center;
+  color: var(--ink-soft);
+  padding: 24px 0;
+}
+
+/* 弹层家族统一方角+硬影（dialog 带切角，message 保持干净矩形读消息用） */
+.el-dialog {
+  --notch: 10px;
+  border-radius: 2px;
+  clip-path: polygon(
+    0 var(--notch), var(--notch) var(--notch), var(--notch) 0,
+    calc(100% - var(--notch)) 0, calc(100% - var(--notch)) var(--notch), 100% var(--notch),
+    100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)), calc(100% - var(--notch)) 100%,
+    var(--notch) 100%, var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch))
+  );
+  filter: drop-shadow(8px 8px 0 var(--shadow));
+  border: 2px solid var(--ink);
+}
+
+.el-dialog__title {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.el-message-box {
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 var(--shadow);
+}
+
+.el-message {
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.el-popper {
+  border-radius: 2px !important;
+}
+
+.el-pagination button,
+.el-pagination .el-pager li {
+  border-radius: 2px !important;
+}
+
+/* 分页数字是全页少数纯数字面 —— 交给 8bit 字，小小一块很赚 */
+.el-pagination .el-pager li {
+  font-family: var(--font-pix);
+  font-size: 11px;
+}
+
+.el-tag {
+  border-radius: 2px;
+}
+
+/* 头像：白框+薄荷描边的"头像框"，像素游戏的玩家牌 */
+.el-avatar {
+  border-radius: 6px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--mint);
+  background: var(--butter);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ===================== 商品卡片：道具格子 ===================== */
+
+.goods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px 16px;
+  margin-top: 22px;
+}
+
+/* el-card 在商品卡位置上让位给"格子"语言：切角+硬影+按压回弹 */
+.el-card {
+  --el-card-border-color: var(--line);
+  background: var(--paper);
+  border-radius: 2px;
+  box-shadow: 0 4px 0 rgba(70, 66, 92, 0.08);
+}
+
+.goods-card {
+  --notch: 7px;
+  cursor: pointer;
+  overflow: hidden;
+  clip-path: polygon(
+    0 var(--notch), var(--notch) var(--notch), var(--notch) 0,
+    calc(100% - var(--notch)) 0, calc(100% - var(--notch)) var(--notch), 100% var(--notch),
+    100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)), calc(100% - var(--notch)) 100%,
+    var(--notch) 100%, var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch))
+  );
+  filter: drop-shadow(3px 4px 0 var(--shadow));
+  /* steps(3)：悬停位移按格跳而不是匀速滑 —— 24fps 玩具感 */
+  transition: transform 0.14s steps(3, end), filter 0.14s steps(3, end);
+}
+
+.goods-card:hover {
+  transform: translateY(-4px);
+  filter: drop-shadow(5px 8px 0 var(--shadow));
+}
+
+.goods-card:active {
+  transform: translateY(1px);
+  filter: drop-shadow(2px 2px 0 var(--shadow));
+}
+
+.goods-card .thumb-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.goods-card .thumb {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  background: #e9efe4;
+  display: block;
+}
+
+/* 图片悬停不再放大（放大是给"图很好看"的产品用的；二手图常是随手拍，
+   抖动像素反而糊），换成给格子本身描一圈薄荷焦点框 —— 游戏选中的手感 */
+.goods-card:hover .thumb-wrap {
+  box-shadow: inset 0 0 0 3px var(--mint);
+}
+
+/* 图右上角状态贴牌 */
+.img-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 9px;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  background: rgba(255, 253, 244, 0.95);
+  box-shadow: 0 2px 0 var(--shadow);
+}
+
+.img-badge.sold {
+  color: #fff;
+  background: var(--pink);
+  box-shadow: 0 2px 0 var(--pink-deep);
+}
+
+.img-badge.off {
+  color: #fff;
+  background: #98a0a6;
+}
+
+/* 校区徽章在图左上角（右上角是状态牌的地盘，左右分治才能同框） */
+.img-badge.campus {
+  top: 8px;
+  left: 8px;
+  right: auto;
+  color: #fff;
+  background: var(--mint);
+  box-shadow: 0 2px 0 var(--mint-deep);
+}
+
+.g-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 10px 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 价签：黄油底 + 梅子墨字 + 底部硬影，一枚贴上去的像素价签 */
+.g-price {
+  display: inline-block;
+  color: #5b430f;
+  font-family: var(--font-num);
+  font-size: 21px;
+  line-height: 1.05;
+  padding: 1px 9px 0;
+  border-radius: 2px;
+  background: var(--butter);
+  box-shadow: 0 3px 0 var(--butter-deep);
+}
+
+.goods-card .g-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 卡片第二信息行 */
+.g-meta {
+  margin-top: 7px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.g-collect {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.goods-card .g-foot .g-collect {
+  margin-top: 0;
+}
+
+/* 无图商品的品类彩纸：纸纹底 + 大字母。四张彩纸按 id 轮询，同品类恒同色 */
+.thumb-ph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 160px;
+}
+
+/* 8px 棋格织纹叠在纯色上：远看是纸，近看有像素织料 */
+.thumb-ph::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.35) 0% 25%, transparent 0% 50%);
+  background-size: 8px 8px;
+}
+
+.thumb-ph .ph-letter {
+  position: relative;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.thumb-ph .ph-cat {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 2px;
+  background: rgba(255, 253, 244, 0.92);
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgba(70, 66, 92, 0.15);
+}
+
+.thumb-ph.ph-a { background: #d9efe9; }
+.thumb-ph.ph-b { background: #fde3d9; }
+.thumb-ph.ph-c { background: #fdf1cf; }
+.thumb-ph.ph-d { background: #e2e6fb; }
+
+.thumb-ph.ph-a .ph-letter { color: var(--mint-deep); }
+.thumb-ph.ph-b .ph-letter { color: #c05f3e; }
+.thumb-ph.ph-c .ph-letter { color: #9a7b1f; }
+.thumb-ph.ph-d .ph-letter { color: #4d59a8; }
+
+/* ===================== 像素 chips（筛选/校区选择通用） ===================== */
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 立体按钮同款：硬影+按压吃掉影子。选中=粉牌（动作色），不是通用蓝描边 */
+.chip {
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 4px 14px;
+  border-radius: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  box-shadow: 0 3px 0 rgba(70, 66, 92, 0.25);
+  transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.12s ease;
+}
+
+.chip:hover {
+  background: #fdf6df;
+}
+
+.chip:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 rgba(70, 66, 92, 0.25);
+}
+
+.chip.on {
+  background: var(--pink);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--pink-deep);
+}
+
+.chip.on:active {
+  box-shadow: 0 0 0 var(--pink-deep);
+}
+
+/* ===================== 表格/杂项 ===================== */
+
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.cell-goods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cell-goods img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--mint);
+  background: #eef1f5;
+  flex-shrink: 0;
+}
+
+.cell-goods.clickable {
+  cursor: pointer;
+}
+
+.cell-goods.clickable:hover span {
+  color: var(--mint-deep);
+  text-decoration: underline;
+}
+
+.el-table {
+  --el-table-header-bg-color: #f4f8ef;
+  --el-table-row-hover-bg-color: #fdf6df;
+  border-radius: 2px;
+}
+
+/* ===================== 响应式 ===================== */
+
+@media (max-width: 700px) {
+  .page-container {
+    padding: 24px 14px 40px;
+  }
+
+  .page-title {
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+
+  .goods-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+  }
+
+  .goods-card .thumb {
+    height: 136px;
+  }
+}
